@@ -236,7 +236,13 @@ export function registerDoctor(pi: ExtensionAPI, _config: CrustConfig): void {
 		if (pi.getFlag("crust-doctor") !== true) return;
 		const report = await runCrustDoctor({ cwd: ctx.cwd });
 		const text = formatDoctorReport(report);
-		if (ctx.hasUI) ctx.ui.notify(text, report.ok ? "info" : "error");
-		else console.log(text);
+		if (ctx.hasUI) {
+			// Interactive: notify and continue the session.
+			ctx.ui.notify(text, report.ok ? "info" : "error");
+			return;
+		}
+		// Non-interactive (print/JSON/RPC-less): match the wrapper CLI semantics — report and exit.
+		console.log(text);
+		process.exit(report.ok ? 0 : 1);
 	});
 }

@@ -19,7 +19,12 @@ pi -e /path/to/pi-crust-extension/index.ts
 
 Once published, it will also work as `pi install npm:pi-crust-extension`.
 
-Requirements: Pi with Node >= 22.19.0. Runtime dependency: `yaml` (install it in the package directory before a local install: `npm install --omit=dev` there).
+Requirements: Pi with Node >= 22.19.0. Runtime dependency: `yaml`. Pi supplies the `@earendil-works/*` peers at runtime, so install only the runtime dep in the package directory before a local install:
+
+```bash
+cd /path/to/pi-crust-extension
+npm install --omit=dev --omit=peer   # installs yaml only; peers come from Pi
+```
 
 ## Align Pi's auto-compaction (important)
 
@@ -68,7 +73,7 @@ All options and defaults: see `lib/config.ts`. YAML archives land in `.pi/crust-
 - **YAML Archiving** — atomic full-fidelity session snapshots on compaction; `/archive-yaml [note]` on demand
 - **Handoff** — `/handoff <goal>` archives to YAML, drafts an editable handoff prompt, opens a fresh linked session
 - **Silent Continuity** — infers goal/focus/touched files into `.pi/.crust-auto-state.yaml` after each turn; `/crust-state` to inspect
-- **Diagnostics** — `/crust-doctor` command and `--crust-doctor` startup flag
+- **Diagnostics** — `/crust-doctor` command; `--crust-doctor` startup flag (print mode: prints the report and exits, matching the pi-crust wrapper CLI; TUI: notifies and continues)
 
 ## Commands
 
@@ -83,7 +88,7 @@ All options and defaults: see `lib/config.ts`. YAML archives land in `.pi/crust-
 ## Development
 
 ```bash
-npm install        # installs yaml + peer deps locally (gitignored)
+npm install --omit=dev --omit=peer   # runtime deps only; for typecheck/tests use plain `npm install` (peers auto-install, gitignored)
 npm run typecheck
 npm test           # node --test tests/*.test.mjs
 ```

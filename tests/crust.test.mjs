@@ -255,6 +255,39 @@ test("boundary-aware secret and protected-dir matching avoids false positives an
 	assert.equal(checkSecretPath("notes.txt", cwd, DEFAULT_CRUST_CONFIG.secretPaths), ".env");
 });
 
+test("inspectBashGuardrails allows read-only pipelines touching protected dirs (no > + node_modules false positive)", () => {
+	const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "pi-crust-bash2-"));
+	const regexes = DEFAULT_CRUST_CONFIG.dangerousBashPatterns.map((s) => new RegExp(s, "i"));
+
+	// Read-only commands that merely *mention* node_modules or use 2>/dev/null must pass
+	assert.equal(
+		inspectBashGuardrails("grep -rn foo node_modules 2>/dev/null", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"allow",
+	);
+	assert.equal(
+		inspectBashGuardrails("cat node_modules/pkg/index.js > /dev/null", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"allow",
+	);
+	assert.equal(
+		inspectBashGuardrails("find node_modules -name '*.d.ts' -print 2>/dev/null", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"allow",
+	);
+
+	// Actual writes into protected dirs still block (redirect target)
+	assert.equal(
+		inspectBashGuardrails("echo hi > node_modules/foo.txt", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"block",
+	);
+	assert.equal(
+		inspectBashGuardrails("rm -rf node_modules", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"block",
+	);
+	assert.equal(
+		inspectBashGuardrails("sed -i 's/a/b/' node_modules/x.js", cwd, DEFAULT_CRUST_CONFIG, regexes).action,
+		"block",
+	);
+});
+
 test("inspectBashGuardrails catches bash secret reads, protected dir writes, and destructive commands", () => {
 	const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "pi-crust-bash-"));
 	const regexes = DEFAULT_CRUST_CONFIG.dangerousBashPatterns.map((s) => new RegExp(s, "i"));

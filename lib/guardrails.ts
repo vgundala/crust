@@ -115,8 +115,21 @@ export function extractBashTokens(command: string): string[] {
 	return tokens;
 }
 
-const BASH_WRITE_VERBS =
-	/\b(rm|rmdir|mv|cp|tee|truncate|chmod|chown|chgrp|ln|touch|mkdir|install|shred|dd)\b|\bsed\s+-i\b|(?:^|[^<])>{1,2}/i;
+/** Mutating commands that may target a path token in the same command line. */
+const BASH_MUTATING_VERBS =
+	/\b(rm|rmdir|mv|cp|tee|truncate|chmod|chown|chgrp|ln|touch|mkdir|install|shred|dd)\b|\bsed\s+-i\b/i;
+
+/** File redirects, excluding stdout/stderr sinks to /dev/null (read-only pipelines often use these). */
+const BASH_FILE_REDIRECT = /(?:^|[^<])>{1,2}\s*(?!\/dev\/null\b)(\S+)/gi;
+
+function extractBashRedirectTargets(command: string): string[] {
+	const targets: string[] = [];
+	for (const match of command.matchAll(BASH_FILE_REDIRECT)) {
+		const target = (match[1] ?? "").replace(/^['"]|['"]$/g, "").trim();
+		if (target) targets.push(target);
+	}
+	return targets;
+}
 
 /** Checks whether a bash command touches secret paths or attempts writes in protected dirs. */
 export function inspectBashGuardrails(
@@ -136,7 +149,8 @@ export function inspectBashGuardrails(
 		}
 	}
 
-	if (BASH_WRITE_VERBS.test(command)) {
+	// Mutating verbs: any path token under a protected dir is treated as a write attempt.
+	if (BASH_MUTATING_VERBS.test(command)) {
 		for (const token of tokens) {
 			if (token.startsWith("-")) continue;
 			const protectedMatch = matchesProtectedDirectory(token, config.protectedWritePaths);
@@ -146,6 +160,17 @@ export function inspectBashGuardrails(
 					reason: `Bash command attempts to modify protected directory (${protectedMatch}): ${token}`,
 				};
 			}
+		}
+	}
+
+	// Redirects: only the redirect *target* must be outside protected dirs (not read operands).
+	for (const target of extractBashRedirectTargets(command)) {
+		const protectedMatch = matchesProtectedDirectory(target, config.protectedWritePaths);
+		if (protectedMatch) {
+			return {
+				action: "block",
+				reason: `Bash command attempts to modify protected directory (${protectedMatch}): ${target}`,
+			};
 		}
 	}
 
