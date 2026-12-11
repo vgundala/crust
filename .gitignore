@@ -2,3 +2,7 @@ node_modules/
 *.tgz
 *.log
 .DS_Store
+
+# crust: session archives and continuity state may contain secrets — never commit
+.pi/crust-history/
+.pi/.crust-auto-state.yaml

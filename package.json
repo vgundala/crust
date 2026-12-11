@@ -1,10 +1,24 @@
 {
-  "name": "pi-crust-extension",
+  "name": "@vgundala/crust",
   "version": "0.1.0",
   "description": "Pi extension for guardrails, plan mode, context monitoring, YAML session archiving, and silent continuity",
-  "keywords": ["pi-package"],
+  "keywords": ["pi-package", "pi", "pi-extension", "guardrails", "plan-mode"],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vgundala/crust.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vgundala/crust/issues"
+  },
+  "homepage": "https://github.com/vgundala/crust#readme",
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "pi": {
     "extensions": ["./index.ts"]
   },
@@ -12,6 +26,7 @@
     "index.ts",
     "lib/",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "dependencies": {
